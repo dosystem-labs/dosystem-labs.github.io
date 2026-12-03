@@ -42,11 +42,11 @@ HTML에서는 `<a>` 태그를 사용해 페이지를 이동할 수 있다.
 하지만 이 방식은 링크 이동 시 **새 HTML 문서 전체를 다시 로드**하는 방식이라 SPA의 장점을 살리기 어렵다. 따라서 Router를 사용하여 **필요한 부분만 다시 렌더링**하는 방식이 더 효율적이다.
 
 
-\***SPA:** 페이지 이동 시 HTML 문서 전체를 다시 불러오지 않고 하나의 HTML 문서 안에서 컴포넌트만 바꾸는 방식
+\* **SPA:** 페이지 이동 시 HTML 문서 전체를 다시 불러오지 않고 하나의 HTML 문서 안에서 컴포넌트만 바꾸는 방식
 
 ![](../images/leehk-week05/image3.png)
 
-\***MPA:** 페이지 이동 시 새로운 HTML 문서를 받아와 화면 전체를 다시 로드하는 방식
+\* **MPA:** 페이지 이동 시 새로운 HTML 문서를 받아와 화면 전체를 다시 로드하는 방식
 
 ![](../images/leehk-week05/image2.png)
 
@@ -88,7 +88,7 @@ export default function App() {
 
 ## 4. 주요 Router
 
-React Router에는 대표적으로 `BrowserRouter`와 `HashRouter`라는 2가지 라우터가 있다.
+React Router에는 `BrowserRouter`, `HashRouter`, `createBrowserRouter + RouterProvider` 등이 있다.
 
 ### (1) `BrowserRouter`
 
@@ -105,9 +105,9 @@ React Router에는 대표적으로 `BrowserRouter`와 `HashRouter`라는 2가지
 - 깔끔한 URL을 사용할 수 있다 => `https://example.com/posts`
 - SEO에 유리하다.
 
-\***History API:** 브라우저의 방문 기록을 조작할 수 있게 해주는 방법을 제공
+\* **History API:** 브라우저의 방문 기록을 조작할 수 있게 해주는 방법을 제공
 
-\***SEO:** 웹사이트가 검색 결과에 잘 노출되도록 최적화하는 작업
+\* **SEO:** 웹사이트가 검색 결과에 잘 노출되도록 최적화하는 작업
 
 ### (2) `HashRouter`
 
@@ -123,6 +123,29 @@ React Router에는 대표적으로 `BrowserRouter`와 `HashRouter`라는 2가지
 - URL에 `#`이 포함된다 => `https://example.com/#/posts`
 - URL에서 `#` 이후의 값은 서버에 전달되지 않는다.
 - SEO에 불리하다.
+
+### (3) `createBrowserRouter + RouterProvider`
+
+```tsx
+import { createBrowserRouter } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
+
+const router = createBrowserRouter([
+  { path: '/', element: <HomePage /> },
+  { path: '/posts', element: <PostListPage /> },
+])
+
+export default function App() {
+  return <RouterProvider router={router} />
+}
+```
+
+- React Router `v6.4`부터 도입됨
+- `Data Mode`에서 사용할 경우 공식 문서에서 권장하는 방식
+- BrowserRouter와 마찬가지로 히스토리 API 사용
+
+\* **Data Mode:** 단순 페이지 이동뿐 아니라 해당 페이지에서 필요한 데이터 작업(조회, 등록, 수정, 삭제 등)도 함께 관리할 수 있도록하는 모드
+따라서 BrowserRouter나 HashRouter만 단독으로 사용한다면 데이터 관련 작업을 다른 컴포넌트에서 처리해야하는 불편함이 존재함
 
 ---
 
@@ -187,11 +210,11 @@ export default function LoginPage() {
   const navigate = useNavigate()
 
   return (
-    <button onClick={() => navigate('/login')}>
+    <button onClick={() => navigate('/')}>
       로그인
     </button>
   )
 }
 ```
-
+- 로그인 성공 후 홈 페이지로 이동
 - `Link`가 일반적인 페이지 이동에 주로 사용된다면 `useNavigate`는 **로그인, 게시글 등록, 삭제** 등 특정 작업이 수행된 후 다른 페이지로 이동할 때 주로 쓰인다.
