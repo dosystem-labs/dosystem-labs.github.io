@@ -105,7 +105,7 @@ React Router에는 대표적으로 `BrowserRouter`와 `HashRouter`라는 2가지
 - 깔끔한 URL을 사용할 수 있다 => `https://example.com/posts`
 - SEO에 유리하다.
 
-\***History API:** 페이지를 새로고침 하지 않고도 방문 기록, URL을 바꿀 수 있는 기능
+\***History API:** 브라우저의 방문 기록을 조작할 수 있게 해주는 방법을 제공
 
 \***SEO:** 웹사이트가 검색 결과에 잘 노출되도록 최적화하는 작업
 
