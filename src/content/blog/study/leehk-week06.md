@@ -51,7 +51,11 @@ export default function PostDetailPage() {
 }
 ```
 
-이와 같이 조건부 return보다 아래에서 호출 시 Hook의 사용 규칙에 어긋나므로, ESLint 검사를 수행했을 때 다음과 같은 오류가 발생한다.
+React는 훅의 호출 순서를 기준으로 각 훅의 내부 데이터를 구분하고 관리하기 때문에 렌더링할 때마다 훅이 똑같은 순서와 개수로 호출되어야 한다.
+
+하지만 위와 같이 조건부 return문 이후에 Hook을 호출하면 호출되는 훅의 개수가 달라질 수 있기에 실제 런타임에서 **Rendered more hooks than during the previous render**와 같은 오류가 발생할 수 있다.
+
+이러한 문제를 사전에 막기 위해 ESLint에서도 훅의 사용 규칙을 검사하며, 규칙 위반 시 다음과 같은 오류가 발생한다.
 
 ![](../images/leehk-week06/image1.png)
 
@@ -77,15 +81,14 @@ export default function PostDetailPage() {
 
 커스텀 훅이란 기존 훅을 이용하여 개발자가 직접 구현한 훅으로, **여러 컴포넌트에서 반복해서 사용되는 로직들을 분리하고 재사용**하기 위해 사용한다.
 
-### - `usePost.ts` 내부에 정의한 게시글 상세 조회 커스텀 훅
+### `usePost.ts` 내부에 정의한 게시글 상세 조회 커스텀 훅
 
 ```tsx
 export function useGetPostDetail(postId: number, memberId?: number) {
   return useQuery({
     queryKey: ['posts', 'detail', postId, memberId],
     queryFn: () => getPostDetail(postId, memberId),
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
+    enabled: !Number.isNaN(postId),
   })
 }
 ```
@@ -206,9 +209,10 @@ export default function PostCreatePage() {
   // 3. 게시글 작성을 위한 mutate 함수 추출
   const { mutate } = useCreatePost()
 
-  // 4. 게시글 작성 버튼 클릭 시 게시글 등록 api 호출 후 페이지 이동하는 함수
+  // 4. navigate 훅
   const navigate = useNavigate()
-
+  
+  // 5. 게시글 작성 버튼 클릭 시 게시글 등록 api 호출 후 페이지 이동하는 함수
   function handleCreatePost() {
     mutate(
       { request: { title: title, content: content }, memberId: memberId },
@@ -250,21 +254,18 @@ export function useUpdatePost() {
       queryClient.setQueryData<PostDetailResponse>(
         ['posts', 'detail', variables.postId, variables.memberId],
         (oldPost) => {
-          // 기존 캐시 데이터 없으면 그대로 반환
-          if (oldPost === null || oldPost === undefined) {
+        // 기존 캐시 데이터 없으면 그대로 반환
+        if (oldPost === null || oldPost === undefined) {
             return oldPost
+        }
+
+        // 기존 게시글 객체 복사 및 수정된 데이터 반영
+        return {
+            ...oldPost,
+            title: data.title,
+            content: data.content,
+            updatedAt: data.updatedAt,
           }
-
-          // 기존 게시글 객체 복사
-          const updatedPost = Object.assign({}, oldPost)
-
-          // 수정된 게시글 데이터 반영
-          updatedPost.title = data.title
-          updatedPost.content = data.content
-          updatedPost.updatedAt = data.updatedAt
-
-          // 변경된 게시글 데이터 캐시에 저장
-          return updatedPost
         },
       )
 
@@ -289,13 +290,17 @@ export function useUpdatePost() {
 | 메서드 | 역할 |
 |---|---|
 | `setQueryData()` | 지정한 Query Key의 캐시 데이터를 직접 변경 |
-| `invalidateQueries()` | 해당 Query Key와 일치하는 캐시를 무효화하여 재조회할 수 있도록 처리 |
+| `invalidateQueries()` | 해당 Query Key와 일치하는 캐시를 무효화하여 전체 데이터를 재조회할 수 있도록 처리 |
+
+게시글 상세 데이터는 변경된 값(title, content, updatedAt)만 반영하면 되고, 게시글 상세 화면으로 리다이렉트시 조회수가 증가하면 안되므로 setQueryData()를 사용하여 직접 갱신하였다. 
+
+반면 게시글 목록 및 검색 결과는 title 뿐만 아니라 검색 조건, 정렬 순서, 페이지네이션 등도 함께 고려해야 하므로 캐시 데이터를 직접 갱신하는 대신 invalidateQueries()를 사용하여 전체 최신 데이터를 다시 조회하도록 구현하였다.
 
 ---
 
 ## 6. 커스텀 훅을 활용한 문제 해결 사례
 
-개발을 진행하던 도중 여러 문제가 발생하였지만 반복되는 코드를 커스텀 훅으로  분리하여 더 빠르게 해결할 수 있었다.
+개발을 진행하던 도중 여러 문제가 발생하였지만 반복되는 코드를 커스텀 훅으로 분리하여 더 빠르게 해결할 수 있었다.
 
 React Query는 기본 설정에서 브라우저 탭으로 다시 돌아왔을 때 **캐시 데이터가 오래된 상태(stale)라면** api가 재호출 되면서 자동으로 재조회를 수행한다. 
 
@@ -311,6 +316,7 @@ export function useGetPostDetail(
   return useQuery({
     queryKey: ['posts', 'detail', postId, memberId],
     queryFn: () => getPostDetail(postId, memberId),
+    enabled: !Number.isNaN(postId),
   })
 }
 ```
@@ -325,14 +331,24 @@ export function useGetPostDetail(
   return useQuery({
     queryKey: ['posts', 'detail', postId, memberId],
     queryFn: () => getPostDetail(postId, memberId),
-    // 5분 동안 캐시 데이터를 최신 상태로 간주
+    enabled: !Number.isNaN(postId),
     staleTime: 1000 * 60 * 5,
-    // 브라우저 탭 복귀 시 자동 재조회 방지
     refetchOnWindowFocus: false,
   })
 }
 ```
 
 이를 해결하기 위해 `useGetPostDetail`의 `useQuery` 훅 내부에 `staleTime` 옵션과 `refetchOnWindowFocus`를 통해 돌아왔을 때 자동으로 재조회 되지 못하도록 개선했다.
+
+- staleTime: 캐시를 5분 동안 최신 상태로 둬서 5분 내에 게시글 상세 페이지에 다시 접속하더라도 자동으로 재조회하지 않도록 설정
+- refetchOnWindowFocus: false로 설정하여 다른 브라우저 탭으로 갔다가 돌아왔을때 자동으로 재조회하지 않도록 설정
+
+만약 staleTime만 사용한다면 5분 이내에는 브라우저 탭으로 돌아오거나, 게시글 상세 페이지에 재접속 시 조회수가 증가하는것은 막을 수 있지만 5분 이후 접속시엔 조회수가 증가하게된다.
+
+따라서 refetchOnWindowFocus 옵션을 추가하여 5분 이후에 브라우저 탭으로 돌아왔을때 조회수가 증가하는 것을 방지했다.
+
+하지만 5분이 지난 뒤 다시 들어오거나 새로고침하면 여전히 조회수가 증가하고 다른 사용자가 수정한 내용도 바로 보이지 않는다는 한계가 있다.
+
+따라서 근본적인 해결을 위해서는 백엔드에서 게시글 상세 조회와 조회수 증가 기능을 분리하고, 동일한 사용자에 대해서는 중복 방지를 구현하는 방법을 고려할 수 있다.
 
 이처럼 커스텀 훅을 사용하면 개발 과정에서 문제가 발생하더라도 문제가 되는 커스텀 훅 하나를 수정함으로써 **이를 사용하는 모든 컴포넌트에 변경 사항을 반영**할 수 있기에 유지보수가 쉬워진다.
