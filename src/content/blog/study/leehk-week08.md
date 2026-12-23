@@ -3,7 +3,7 @@ title: '게시판 완성 및 리팩토링'
 description: '게시판 프로젝트의 에러 및 로딩 처리를 개선하고, Context를 활용한 인증 정보 관리 과정을 정리해봤습니다.'
 pubDate: '2026-12-23'
 category: 'study'
-tags: ['React', '에러 처리', '로딩 처리', Context API', 'Refactoring']
+tags: ['React', '에러 처리', '로딩 처리', 'Context API', 'Refactoring']
 author: 'hogyun-lee'
 draft: false
 ---
@@ -45,7 +45,7 @@ export function getErrorMessage(error: unknown): string {
 | 함수 | 역할 |
 | --- | --- |
 | `getErrorStatus()` | 백엔드 상태 코드 추출 |
-| `getErrorMessage()` | 백엔드가 에러 메시지 추출 |
+| `getErrorMessage()` | 백엔드 에러 메시지 추출 |
 
 #### - PostDetailPage.tsx
 
