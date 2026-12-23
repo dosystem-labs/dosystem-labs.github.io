@@ -56,6 +56,8 @@ if (getErrorStatus(postError) === 404) {
 }
 ```
 
+#### => 백엔드 상태 코드 추출하여 검사
+
 #### - LoginPage.tsx
 
 ```tsx
@@ -243,6 +245,22 @@ const isPending =
 
 ### (2) 구현 방법
 
+#### - AuthContext.tsx
+
+```tsx
+// Context를 통해 전역으로 공유할 인증 관련 데이터의 타입 정의
+type AuthContextType = {
+  member: MyInfoResponse | null
+  isLoggedIn: boolean 
+  isPending: boolean   
+}
+
+// createContext: Context 생성
+export const AuthContext = createContext<AuthContextType | undefined>(undefined)
+```
+
+`AuthContext`에서는 하위 컴포넌트에 전달할 인증 정보의 타입을 지정하고, `createContext()`를 사용하여 Context를 생성했다.
+
 #### - AuthProvider.tsx
 
 ```tsx
@@ -263,7 +281,7 @@ export default function AuthProvider({ children }: AuthProviderProps) {
 
 `AuthProvider`에서 내 정보 조회 API를 호출하고 조회 결과를 기반으로 인증 상태를 관리했다.
 
-또한 `Provider`의 `value` 속성을 통해 하위 컴포넌트에 전달할 값을 지정했다.
+또한 `AuthContext.Provider`의 `value` 속성을 통해 하위 컴포넌트에 전달할 값을 지정했다.
 
 | 변수 | 역할 |
 | --- | --- |
